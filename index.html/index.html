@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Doğrulama Sistemi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+<!-- QR Okuma kütüphanesi -->
+<script src="https://unpkg.com/html5-qrcode@2.3.9/minified/html5-qrcode.min.js"></script>
+<script>
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "primary": "#13ec37",
+                    "background-light": "#f6f8f6",
+                    "background-dark": "#102213",
+                },
+                fontFamily: { "display": ["Manrope", "sans-serif"] },
+                borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+            }
+        }
+    }
+</script>
+<style>
+body { min-height: max(884px, 100dvh); }
+.material-symbols-outlined { font-variation-settings: 'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24; }
+</style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display">
+<div id="app" class="flex flex-col items-center justify-center min-h-screen w-full px-4">
+
+<!-- 1. Kapak Sayfası -->
+<div id="coverPage" class="flex flex-col items-center justify-center w-full h-screen gap-6">
+    <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuA7GP4jRONz9akTe5II0j2R7COm6AMFTd19i_tCzjimUUnxjl-lKKxjQ1CrexI5pN1XU-9eTfikmQyP2bmlm3viiKNv6DH5R53MViwxRnXQ-1sV2CihB5YFHyKFTHS4ecT_XNo5NoB6oZXpxEOsHNj4KkxoQPi6uM4nLweuscqCQlvpYRrZs8xJadrKL01giiegQGpr8xFX-bGHVRgCsgvCcFekz_bVBwge_TMpkUiLpDqYpSW--NsmaPFCMHtLYe-8nsnf_hqQIONR" class="w-48 h-48 rounded-xl shadow-lg">
+    <h1 class="text-3xl font-bold text-black dark:text-white">QR Kod Doğrulama</h1>
+    <p class="text-gray-600 dark:text-gray-300 text-center max-w-xs">Sistemi başlatmak için devam et tuşuna basın</p>
+    <button onclick="goToStep(1)" class="bg-primary text-background-dark font-bold px-6 py-3 rounded-lg">Devam Et</button>
+</div>
+
+<!-- 2. QR Kod Okuma Adım 1 -->
+<div id="step1" class="hidden flex flex-col items-center w-full max-w-md">
+    <h2 class="text-xl font-bold text-black dark:text-white pt-6">İlk QR Kodunu Okutun</h2>
+    <div id="reader1" class="w-full aspect-square mt-4"></div>
+    <p class="text-center text-gray-600 dark:text-gray-300 mt-2">QR kodu çerçevenin içine hizalayın</p>
+    <div id="step1Done" class="hidden flex flex-col items-center gap-2 mt-4">
+        <span class="material-symbols-outlined text-primary text-5xl">check_circle</span>
+        <button onclick="goToStep(2)" class="bg-primary text-background-dark font-bold px-6 py-3 rounded-lg">Devam Et</button>
+    </div>
+</div>
+
+<!-- 3. QR Kod Okuma Adım 2 -->
+<div id="step2" class="hidden flex flex-col items-center w-full max-w-md">
+    <h2 class="text-xl font-bold text-black dark:text-white pt-6">İkinci QR Kodunu Okutun</h2>
+    <div id="reader2" class="w-full aspect-square mt-4"></div>
+    <p class="text-center text-gray-600 dark:text-gray-300 mt-2">QR kodu çerçevenin içine hizalayın</p>
+    <div id="step2Done" class="hidden flex flex-col items-center gap-2 mt-4">
+        <span class="material-symbols-outlined text-primary text-5xl">check_circle</span>
+        <button onclick="goToStep(3)" class="bg-primary text-background-dark font-bold px-6 py-3 rounded-lg">Doğrula</button>
+    </div>
+</div>
+
+<!-- 4. Doğrulama Sonucu -->
+<div id="resultPage" class="hidden flex flex-col items-center justify-center w-full h-screen gap-6">
+    <div class="w-48 h-48 rounded-full bg-primary/20 flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary text-6xl" id="resultIcon">check</span>
+    </div>
+    <h1 class="text-3xl font-bold text-black dark:text-white" id="resultText">DOĞRU</h1>
+    <p class="text-gray-600 dark:text-gray-300 text-center max-w-xs" id="resultDesc">İki QR kod birbiriyle eşleşiyor.</p>
+    <button onclick="restart()" class="bg-primary text-background-dark font-bold px-6 py-3 rounded-lg">Baştan Tara</button>
+</div>
+
+</div>
+
+<script>
+// QR Kod verilerini saklamak için
+let qr1 = null;
+let qr2 = null;
+
+function goToStep(step) {
+    document.getElementById("coverPage").classList.add("hidden");
+    document.getElementById("step1").classList.add("hidden");
+    document.getElementById("step2").classList.add("hidden");
+    document.getElementById("resultPage").classList.add("hidden");
+
+    if(step === 1) {
+        document.getElementById("step1").classList.remove("hidden");
+        startQRReader("reader1", 1);
+    } else if(step === 2) {
+        document.getElementById("step2").classList.remove("hidden");
+        startQRReader("reader2", 2);
+    } else if(step === 3) {
+        document.getElementById("resultPage").classList.remove("hidden");
+        showResult();
+    }
+}
+
+function startQRReader(divId, step) {
+    const reader = new Html5Qrcode(divId);
+    const qrConfig = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+    reader.start(
+        { facingMode: "environment" },
+        qrConfig,
+        qrCodeMessage => {
+            if(step === 1) qr1 = qrCodeMessage;
+            else qr2 = qrCodeMessage;
+
+            reader.stop().then(() => {
+                document.getElementById(step===1?"step1Done":"step2Done").classList.remove("hidden");
+            });
+        },
+        errorMessage => {
+            // console.log("QR Hatası:", errorMessage);
+        }
+    ).catch(err => console.error(err));
+}
+
+function showResult() {
+    const icon = document.getElementById("resultIcon");
+    const text = document.getElementById("resultText");
+    const desc = document.getElementById("resultDesc");
+
+    if(qr1 && qr2 && qr1 === qr2) {
+        icon.textContent = "check";
+        text.textContent = "DOĞRU";
+        desc.textContent = "İki QR kod birbiriyle eşleşiyor.";
+    } else {
+        icon.textContent = "error";
+        text.textContent = "YANLIŞ";
+        desc.textContent = "QR kodlar eşleşmiyor!";
+    }
+}
+
+function restart() {
+    qr1 = null;
+    qr2 = null;
+    goToStep(0); // kapak sayfasına dön
+}
+</script>
+</body>
+</html>
